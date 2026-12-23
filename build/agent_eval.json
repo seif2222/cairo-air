@@ -1,0 +1,20 @@
+{
+  "days": 354,
+  "tier_counts": {
+    "moderate": 252,
+    "sensitive": 92,
+    "unhealthy": 6,
+    "good": 4
+  },
+  "warned_days": 98,
+  "days_observed_above_25": 95,
+  "recall_25": 0.789,
+  "precision_25": 0.765,
+  "days_observed_above_50": 22,
+  "warned_unhealthy_days": 6,
+  "caught_50": 4,
+  "guardrail_pass_rate": 1.0,
+  "mean_chars": 238,
+  "max_chars": 350,
+  "mean_messages_per_day": 1.57
+}

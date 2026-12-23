@@ -1,0 +1,22 @@
+{
+ "observed": {
+  "days": 355,
+  "coverage_calibrated": 0.352,
+  "mean_width": 2.71,
+  "coverage_hourly_band": 0.87,
+  "hourly_band_width_mean": 14.9,
+  "hours": 8514,
+  "hourly_coverage80": 0.764,
+  "width_mean": 14.9
+ },
+ "deployed": {
+  "days": 355,
+  "coverage_calibrated": 0.301,
+  "mean_width": 2.71,
+  "coverage_hourly_band": 0.856,
+  "hourly_band_width_mean": 15.0,
+  "hours": 8491,
+  "hourly_coverage80": 0.731,
+  "width_mean": 14.9
+ }
+}

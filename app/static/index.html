@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CairoAir · لوحة القاهرة</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="brand-text"><strong>CairoAir</strong><span>توقع تلوث الهوا</span></div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-item active" href="#top">لوحة القاهرة</a>
+      <a class="nav-item" href="#chart">التوقعات</a>
+      <a class="nav-item" href="#audiences">الجماهير</a>
+      <a class="nav-item" href="#reason">ليه التوقع ده؟</a>
+      <a class="nav-item" href="#limits">الحدود</a>
+    </nav>
+
+    <div class="side-note">
+      <span class="dot-live" id="modeDot"></span>
+      <div><b id="modeText">بيانات</b><span>Open-Meteo · CAMS</span></div>
+    </div>
+  </aside>
+
+  <main class="main" id="top">
+    <header class="pagehead">
+      <div>
+        <h1>لوحة القاهرة</h1>
+        <p>متوسط PM2.5 للـ24 ساعة الجاية · صادر <b id="issued">—</b></p>
+      </div>
+      <div class="actions">
+        <span class="pill" id="modePill">…</span>
+        <button class="ghost" id="refresh" type="button">تحديث</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="k-label">القياس دلوقتي</span>
+        <div class="k-value"><b dir="ltr" id="nowVal">—</b><span>µg/m³</span></div>
+        <span class="k-foot">آخر ساعة متاحة</span>
+      </article>
+
+      <article class="kpi">
+        <span class="k-label">أعلى ساعة متوقعة</span>
+        <div class="k-value"><b dir="ltr" id="peak">—</b><span>µg/m³</span></div>
+        <span class="k-foot">خلال الـ24 ساعة</span>
+      </article>
+
+      <article class="kpi kpi-main" id="kpiMean">
+        <span class="k-label">متوسط 24 ساعة</span>
+        <div class="k-value"><b dir="ltr" id="mean">—</b><span>µg/m³</span></div>
+        <span class="tier-chip" id="tierChip">—</span>
+      </article>
+
+      <article class="kpi">
+        <span class="k-label">مدى الساعات</span>
+        <div class="k-value k-range"><b dir="ltr" id="range">—</b><span>µg/m³</span></div>
+        <span class="k-foot">حد أدنى – حد أعلى</span>
+      </article>
+    </section>
+
+    <section class="card chart-card" id="chart">
+      <div class="card-head">
+        <div>
+          <h2>الساعات الـ24 الجاية</h2>
+          <p>الخط = التوقع · الشريط = نطاق 80% معاير (تغطية مقاسة 0.73 على سنة الاختبار) · الخطوط المتقطعة = 15 / 25 / 50</p>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <div class="scale-bar"><span class="s1"></span><span class="s2"></span><span class="s3"></span><span class="s4"></span></div>
+          <div class="scale-marker" id="scaleMarker"><b dir="ltr" id="scaleValue">—</b></div>
+        </div>
+      </div>
+      <div class="chart" id="chartBox"></div>
+    </section>
+
+    <section class="aud-section" id="audiences">
+      <div class="section-head">
+        <h2>الجماهير</h2>
+        <p>نفس التوقع للكل — النصيحة مختلفة. اختار جمهور تشوف رسالته كاملة.</p>
+      </div>
+      <div class="aud-grid" id="audGrid"></div>
+    </section>
+
+    <section class="card detail" id="audDetail">
+      <div class="card-head">
+        <div>
+          <h2 id="detailTitle">الرسالة</h2>
+          <p id="detailSub">جاهزة للنسخ والنشر زي ما هي</p>
+        </div>
+        <button class="primary" id="copy" type="button">انسخ الرسالة</button>
+      </div>
+      <div class="bubble" id="bubble">…</div>
+      <span class="check" id="copyDone">تم النسخ</span>
+    </section>
+
+    <section class="card" id="reason">
+      <div class="card-head">
+        <div>
+          <h2>ليه التوقع ده؟</h2>
+          <p>لو العامل ده رجع لمتوسط آخر 30 يوم، متوسط التوقع يتغير بالرقم اللي جنبه. السالب يعني العامل الحالي بيرفع التوقع.</p>
+        </div>
+      </div>
+      <div class="drivers" id="drivers"></div>
+      <div class="rule">
+        <h3>قاعدة التصنيف</h3>
+        <ul>
+          <li><i class="dot t-good"></i> كويس: أقل من 15</li>
+          <li><i class="dot t-moderate"></i> متوسط: 15 – 25</li>
+          <li><i class="dot t-sensitive"></i> وحش لحساسية الصدر: 25 – 50</li>
+          <li><i class="dot t-unhealthy"></i> غير صحي: أكتر من 50</li>
+        </ul>
+        <p class="note">التصنيفات دي بتاعت CairoAir، مش تصنيف رسمي لمنظمة الصحة العالمية ولا مؤشر جودة هوا معتمد. مبنية على حد منظمة الصحة العالمية لمتوسط 24 ساعة (15 ميكروجرام/م³) والأهداف المرحلية (25 و37.5 و50 و75) كنقاط مرجعية — إحنا بنستخدم 15 و25 و50 كحدود، والألوان والأسماء بتاعتنا.</p>
+      </div>
+    </section>
+
+    <section class="card" id="limits">
+      <div class="card-head">
+        <div>
+          <h2>حدود لازم تعرفها</h2>
+          <p>النموذج مش ساحر — دي الحاجات اللي بيغلط فيها</p>
+        </div>
+      </div>
+      <div class="limits" id="limitsBox"></div>
+      <div class="metrics" id="metrics"></div>
+    </section>
+
+    <footer>
+      <span>البيانات: Open-Meteo (CAMS + ERA5) — مجانية بدون مفاتيح.</span>
+      <span>ده توقع، مش قياس مؤكد. النصيحة عامة ومش بديل عن رأي دكتور.</span>
+    </footer>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

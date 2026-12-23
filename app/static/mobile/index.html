@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CairoAir</title>
+<meta name="theme-color" content="#0D1117">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="/app/mobile.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand"><span class="mark"><i></i><i></i><i></i></span><strong>CairoAir</strong></div>
+    <span class="mode" id="mode">…</span>
+  </header>
+
+  <main class="screens">
+
+    <!-- today -->
+    <section class="screen active" id="s-today">
+      <p class="date" id="date">—</p>
+      <div class="hero" id="heroCard">
+        <p class="hero-label">متوسط PM2.5 · 24 ساعة</p>
+        <div class="hero-value"><b dir="ltr" id="mean">—</b><span>µg/m³</span></div>
+        <p class="hero-range">مدى الساعات <b dir="ltr" id="range">—</b></p>
+        <span class="chip" id="tierChip">—</span>
+      </div>
+      <div class="mini" id="miniChart"></div>
+      <div class="kpis">
+        <div class="kpi"><span>القياس دلوقتي</span><b dir="ltr" id="nowVal">—</b></div>
+        <div class="kpi"><span>أعلى ساعة</span><b dir="ltr" id="peak">—</b></div>
+      </div>
+      <article class="card msg">
+        <h2 id="todayMsgTitle">الرسالة</h2>
+        <p class="bubble" id="todayMsg">…</p>
+      </article>
+      <p class="issued">صادر <b id="issued">—</b> · توقع مش قياس مؤكد</p>
+    </section>
+
+    <!-- forecast -->
+    <section class="screen" id="s-forecast">
+      <h1>التوقع</h1>
+      <div class="card"><div id="chart"></div></div>
+      <div class="card">
+        <h2>أهم الساعات</h2>
+        <ul class="hours" id="hours"></ul>
+      </div>
+      <p class="note">الخطوط المتقطعة: 15 (حد منظمة الصحة) و25 و50 — الحدود والأسماء بتاعت CairoAir، مش تصنيف رسمي، والأرقام دي مراجع من إرشادات 2021. الشريط = نطاق 80% معاير، تغطيته المقاسة 0.73 على سنة الاختبار.</p>
+    </section>
+
+    <!-- audiences -->
+    <section class="screen" id="s-audiences">
+      <h1>الجماهير</h1>
+      <p class="sub">نفس التوقع للكل — النصيحة مختلفة.</p>
+      <div class="aud-list" id="audList"></div>
+    </section>
+
+    <!-- why -->
+    <section class="screen" id="s-why">
+      <h1>ليه التوقع ده؟</h1>
+      <p class="sub">لو العامل رجع لمتوسط آخر 30 يوم، متوسط التوقع يتغير بالرقم اللي جنبه.</p>
+      <div class="card"><div class="drivers" id="drivers"></div></div>
+      <div class="card">
+        <h2>قاعدة التصنيف</h2>
+        <ul class="rule">
+          <li><i class="d g"></i> كويس: أقل من 15</li>
+          <li><i class="d m"></i> متوسط: 15 – 25</li>
+          <li><i class="d s"></i> وحساسية الصدر: 25 – 50</li>
+          <li><i class="d u"></i> غير صحي: أكتر من 50</li>
+        </ul>
+        <p class="note">الحدود والأسماء دي بتاعت CairoAir، مش تصنيف رسمي. مبنية على حد منظمة الصحة العالمية لمتوسط 24 ساعة (15) والأهداف المرحلية (25 و37.5 و50 و75) كنقاط مرجعية.</p>
+      </div>
+      <div class="card">
+        <h2>حدود لازم تعرفها</h2>
+        <div class="limits" id="limits"></div>
+      </div>
+      <p class="note">النموذج ensemble من GBR و MLP، متدرب على 29,866 ساعة ومختبر على سنة 2026 كاملة.</p>
+    </section>
+  </main>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-screen="today" role="tab" aria-selected="true">
+      <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>
+      <span>النهاردة</span>
+    </button>
+    <button class="tab" data-screen="forecast" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V7"/></svg>
+      <span>التوقع</span>
+    </button>
+    <button class="tab" data-screen="audiences" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3 20c0-3 2.7-5 6-5s6 2 6 5m2-5c2.5.3 4 2 4 5"/></svg>
+      <span>الجماهير</span>
+    </button>
+    <button class="tab" data-screen="why" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24"><path d="M12 18h.01M9.5 9a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 2.1"/></svg>
+      <span>ليه؟</span>
+    </button>
+  </nav>
+
+  <div class="offline" id="offline">بتقرا آخر توقع محفوظ — مفيش نت دلوقتي</div>
+</div>
+<script src="/app/mobile.js"></script>
+</body>
+</html>

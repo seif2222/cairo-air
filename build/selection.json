@@ -1,0 +1,118 @@
+{
+  "conformal": {
+    "off_lo": -1.984,
+    "off_hi": 0.725,
+    "val_coverage": 0.8,
+    "target_coverage": 0.8
+  },
+  "thresholds": {
+    "15": {
+      "baseline_persistence": {
+        "precision": 0.966,
+        "recall": 0.966,
+        "f1": 0.966,
+        "f2": 0.966,
+        "tp": 168,
+        "fp": 6,
+        "fn": 6,
+        "positives": 174,
+        "days": 184
+      },
+      "best_margin": 0,
+      "central_plus_margin": {
+        "precision": 0.951,
+        "recall": 1.0,
+        "f1": 0.975,
+        "f2": 0.99,
+        "tp": 174,
+        "fp": 9,
+        "fn": 0,
+        "positives": 174,
+        "days": 184
+      },
+      "upper_bound_q90": {
+        "precision": 0.946,
+        "recall": 1.0,
+        "f1": 0.972,
+        "f2": 0.989,
+        "tp": 174,
+        "fp": 10,
+        "fn": 0,
+        "positives": 174,
+        "days": 184
+      }
+    },
+    "25": {
+      "baseline_persistence": {
+        "precision": 0.585,
+        "recall": 0.585,
+        "f1": 0.585,
+        "f2": 0.585,
+        "tp": 24,
+        "fp": 17,
+        "fn": 17,
+        "positives": 41,
+        "days": 184
+      },
+      "best_margin": 4,
+      "central_plus_margin": {
+        "precision": 0.382,
+        "recall": 0.951,
+        "f1": 0.545,
+        "f2": 0.733,
+        "tp": 39,
+        "fp": 63,
+        "fn": 2,
+        "positives": 41,
+        "days": 184
+      },
+      "upper_bound_q90": {
+        "precision": 0.303,
+        "recall": 0.976,
+        "f1": 0.462,
+        "f2": 0.676,
+        "tp": 40,
+        "fp": 92,
+        "fn": 1,
+        "positives": 41,
+        "days": 184
+      }
+    },
+    "50": {
+      "baseline_persistence": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "f2": 0.0,
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "positives": 1,
+        "days": 184
+      },
+      "best_margin": 0,
+      "central_plus_margin": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "f2": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "positives": 1,
+        "days": 184
+      },
+      "upper_bound_q90": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "f2": 0.0,
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "positives": 1,
+        "days": 184
+      }
+    }
+  }
+}

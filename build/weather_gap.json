@@ -1,0 +1,118 @@
+{
+ "observed": {
+  "model": "observed weather (shipped)",
+  "rows": 8491,
+  "mae": 5.884,
+  "rmse": 10.841,
+  "r2": 0.5504,
+  "bias": -0.539,
+  "daily_mae": 3.862,
+  "daily_r2": 0.6907,
+  "days": 355,
+  "tier_acc": 0.7521,
+  "alert25_central": {
+   "precision": 0.808,
+   "recall": 0.769,
+   "f1": 0.788,
+   "positives": 104
+  },
+  "alert25_central+4": {
+   "precision": 0.594,
+   "recall": 0.971,
+   "f1": 0.737,
+   "positives": 104
+  },
+  "alert50_central": {
+   "precision": 0.8,
+   "recall": 0.211,
+   "f1": 0.333,
+   "positives": 19
+  },
+  "alert50_central+4": {
+   "precision": 0.778,
+   "recall": 0.368,
+   "f1": 0.5,
+   "positives": 19
+  }
+ },
+ "forecast": {
+  "model": "24h-lead weather forecast (deployed)",
+  "rows": 8491,
+  "mae": 6.332,
+  "rmse": 11.098,
+  "r2": 0.5288,
+  "bias": 0.298,
+  "daily_mae": 4.275,
+  "daily_r2": 0.6538,
+  "days": 355,
+  "tier_acc": 0.7352,
+  "alert25_central": {
+   "precision": 0.759,
+   "recall": 0.788,
+   "f1": 0.774,
+   "positives": 104
+  },
+  "alert25_central+4": {
+   "precision": 0.481,
+   "recall": 0.971,
+   "f1": 0.643,
+   "positives": 104
+  },
+  "alert50_central": {
+   "precision": 0.8,
+   "recall": 0.211,
+   "f1": 0.333,
+   "positives": 19
+  },
+  "alert50_central+4": {
+   "precision": 0.7,
+   "recall": 0.368,
+   "f1": 0.483,
+   "positives": 19
+  }
+ },
+ "models_observed": {
+  "ensemble": {
+   "MAE": 5.88,
+   "RMSE": 10.84,
+   "R2": 0.55,
+   "bias": -0.54
+  },
+  "gbr": {
+   "MAE": 6.19,
+   "RMSE": 11.39,
+   "R2": 0.503,
+   "bias": -0.29
+  },
+  "mlp": {
+   "MAE": 5.99,
+   "RMSE": 10.94,
+   "R2": 0.542,
+   "bias": -0.65
+  },
+  "rows": 8491,
+  "path": "observed"
+ },
+ "models_deployed": {
+  "ensemble": {
+   "MAE": 6.33,
+   "RMSE": 11.1,
+   "R2": 0.529,
+   "bias": 0.3
+  },
+  "gbr": {
+   "MAE": 6.69,
+   "RMSE": 11.67,
+   "R2": 0.479,
+   "bias": 0.64
+  },
+  "mlp": {
+   "MAE": 6.4,
+   "RMSE": 11.18,
+   "R2": 0.522,
+   "bias": 0.15
+  },
+  "rows": 8491,
+  "path": "deployed"
+ }
+}
