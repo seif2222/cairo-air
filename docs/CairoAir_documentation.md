@@ -1,14 +1,24 @@
+Saif Abozaid · Egypt · December 2026 · Entry for the weekly challenge “AI for a Better Tomorrow”
+
 # CairoAir
 
 **A 24-hour PM2.5 forecast for Cairo with an Arabic health advisory agent**
 
 Saif Abozaid · Egypt · December 2026 · Entry for the weekly challenge “AI for a Better Tomorrow”
 
+CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 28% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
+
 
 CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 28% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
 
 
 ## 1. The problem
+
+Cairo's air is dirty most of the year, and the people who suffer most are the least likely to open an air-quality dashboard. In the 38,520 hours of data used here (August 2022 to December 2026) the hourly PM2.5 concentration sat above the WHO 24-hour guideline of 15 µg/m³ in 85.3% of hours, above the 25 µg/m³ interim target in 37.2%, and above 50 µg/m³ in 4.3%. The mean was 24.98 µg/m³ and the maximum 202.6.
+
+The missing piece is not measurement. Open-Meteo already serves the Copernicus (CAMS) analysis and forecast for Cairo for free. The missing piece is translation: a number on a website does not tell a parent whether the children should play outside tomorrow, or tell someone with asthma whether to carry an inhaler. A 24-hour horizon is the useful unit, long enough to change a plan and short enough to be specific about the next day.
+
+Cairo monthly mean PM2.5. Every month of the record sits above the WHO annual guideline; winter months are the worst and the last month of the record (December 2026) is the worst of all.
 
 
 ![Cairo monthly mean PM2.5. Every month of the record sits above the WHO annual guideline; winter months are the worst and the last month of the record (December 2026) is the worst of all.](../figs/fig1_climatology.png)
@@ -19,13 +29,25 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 
 ## 2. The idea and the expected impact
 
+Two parts, both free to run:
+
 - A 24-hour forecast of PM2.5 at hourly resolution, built from the last three days of pollution and weather plus the next day's weather forecast, with a nominal 80% band whose measured coverage on the test year is 0.73.
 - An advisory agent that converts the forecast into a short Egyptian-Arabic message for the people it matters to: the general public, asthma and allergy patients, schools, and outdoor workers. Every number in the message is injected from the forecast and checked before the message goes out.
+What the warning is worth is measurable in coverage. Run day by day over the held-out year, the agent issued a sensitive-groups-or-worse advisory on 98 of 354 days. 75 of those were days that really went above 25 µg/m³ (recall 0.79); 76% of the warnings were on days that did go above it (precision 0.77). In plain terms: about three out of four bad days get a warning the afternoon before, at the cost of roughly one false alarm in four. This backtest replays the held-out year from archived data, so it is the observed-weather path; the deployed-path numbers are in section 5.
+
+The environmental indicator the project reports is the same one it forecasts: the number of days per year above the guideline and its interim targets, now with a day of notice. The social indicator is warning coverage (recall) and warning precision, both reported below rather than a single accuracy number that hides which mistake is being made.
+
 
 ## 3. Data: source, cleaning, splits
 
+Both feeds are free, need no key and no account, and are served by Open-Meteo:
+
 - Air quality: air-quality-api.open-meteo.com/v1/air-quality — CAMS atmospheric composition, 11 km European and 45 km global domains, hourly, CAMS global records from August 2022 onward.
 - Weather: archive-api.open-meteo.com/v1/archive (ERA5 reanalysis) for the history, and api.open-meteo.com/v1/forecast for the next-day weather at inference time.
+Location: Cairo, 30.0444 N / 31.2357 E, time zone Africa/Cairo. The two feeds were fetched for 2022-08-01 to 2026-12-22 and joined on the timestamp: 38,520 hourly rows, 0 duplicate timestamps, a single 1-hour step.
+
+Cleaning steps, in order:
+
 - Missing-value audit. All core variables are complete: PM2.5, PM10, NO2, O3, SO2, CO, dust, European AQI and every weather variable have 0 missing hours. Two exceptions: aerosol_optical_depth has 74 missing hours (0.19%) and boundary_layer_height is empty for this point and period (38,520 hours), so it was dropped rather than imputed.
 - No gap filling, no interpolation and no smoothing of the target. The 140 dropped hours are the warm-up for the 72-hour lags and the last 24 hours that have no target yet.
 - Range check: PM2.5 runs from 6.5 to 202.6 µg/m³, PM10 from 9.4 to 637.7; no negative or impossible values.
@@ -37,6 +59,10 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | Validation | 2025-07-01 → 2025-12-31 | 4,416 | ensemble weights, interval calibration, alert margin |
 | Test | 2026-01-01 → 2026-12-21 | 8,491 | read once, after every choice was frozen |
 
+The split is strictly chronological. Nothing is shuffled, and the test year is never used to choose a model, a weight or a threshold.
+
+The pipeline. Training uses August 2022 to December 2025; the shaded evaluation year is 2026.
+
 
 ![The pipeline. Training uses August 2022 to December 2025; the shaded evaluation year is 2026.](../figs/fig7_architecture.png)
 
@@ -45,15 +71,23 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 
 ## 4. The model and why this model
 
+The task is a tabular regression with about 30,000 training rows, a strong daily and seasonal cycle, and a hard constraint of running on a free CPU with no API keys. That rules out anything that needs a GPU or a paid endpoint, and it makes gradient boosting the sensible default: it handles non-linear interactions between wind, season and pollution, needs no feature scaling, and trains in seconds. A small neural network is added because it makes different mistakes; the two are averaged.
+
 - Gradient boosting: scikit-learn HistGradientBoostingRegressor, 800 iterations, learning rate 0.05, 31 leaves, min_samples_leaf 20, L2 1.0, early stopping on a 12% internal validation slice.
 - Neural net: PyTorch MLP 128 → 64 with ReLU and dropout (0.15, 0.10), Huber loss, AdamW, batch 256, early stopping; the shipped model trained for 41 epochs. Saved as models/mlp_pm25_24h.pth.
 - Ensemble: 0.3 × GBR + 0.7 × MLP, weights chosen on the 2025-H2 validation period.
 - Uncertainty: two extra GBR models trained with quantile loss (0.1 and 0.9), then split-conformal offsets (-1.98 and +0.72 µg/m³) fitted on the validation period, where the band covered 0.80 of the hours. Measured on the test year it covers 0.731 of the hours on the deployed path (0.764 with observed weather), so it runs slightly narrow on unseen data; averaged onto the daily mean it covers 0.86.
+Features: 48 computed from data at or before the issue time, plus 9 next-day weather columns — 57 in total. They fall into five groups: current pollution (PM2.5, PM10, NO2, O3, SO2, CO, dust, aerosol optical depth, European AQI), pollution history (lags at 1, 2, 3, 6, 12, 24, 48 and 72 hours, rolling means and spread at 6, 24 and 72 hours, short-term trends), weather (temperature, humidity, dew point, pressure, wind as a vector so direction wraps correctly, rain, cloud), season and clock (cyclical day-of-year and hour terms, day of week, weekend flag), and the next-day weather block.
+
+One assumption matters more than the rest: the next-day weather block. In training, and in the observed-weather run reported below, it is filled from observations. In the shipped system it is filled from Open-Meteo's 24-hour-lead forecast. The gap is measured rather than assumed: rebuilding the test year's weather inputs from archived 24-hour-lead forecasts (Open-Meteo's previous-runs API) moves hourly MAE from 5.88 to 6.33 µg/m³ and R² from 0.550 to 0.529. Every number in this section is the deployed path unless it is labelled observed-weather.
+
 
 ## 5. Experiments and results
 
 
 ### 5.1 Baselines and walk-forward comparison
+
+Three baselines: persistence (the value 24 hours earlier, which is what a reader gets from any air-quality page), climatology (the average for that month and hour in the training data), and ridge regression on the same features. Models were compared on four rolling six-month windows, each trained only on data before its window:
 
 
 | Model | MAE | RMSE | R² |
@@ -65,13 +99,19 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | mlp | 5.38 | 7.77 | 0.460 |
 | ensemble | 5.34 | 7.68 | 0.470 |
 
+Walk-forward comparison over four six-month folds (mean of folds).
+
 
 ![Walk-forward comparison over four six-month folds (mean of folds).](../figs/fig4_models.png)
 
 *Walk-forward comparison over four six-month folds (mean of folds).*
 
+One note before reading these numbers: the folds were run with observed weather, the same setup the models were trained in. They are a model-selection comparison. They are not comparable with the deployed figures in 5.2, where the next-day weather comes from the forecast and the ensemble MAE is 6.33.
+
 
 ### 5.2 The held-out year
+
+After every choice was frozen, the models were retrained on all data before 2026 and evaluated once on 8,491 hours of 2026 that they had never seen:
 
 
 | Model | MAE | RMSE | R² | Bias |
@@ -81,10 +121,18 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | mlp | 6.40 | 11.18 | 0.522 | +0.15 |
 | ensemble | 6.33 | 11.10 | 0.529 | +0.30 |
 
+The ensemble improves MAE by 23% and RMSE by 24% against persistence, and it is the ensemble rather than either single model that wins, which is why both are shipped. The table is the deployed path: the next-day weather inputs come from the 24-hour forecast, as they would in operation. With observed weather instead, the same rows give 5.88 / 10.84 / 0.550 for the ensemble - the optimistic bound, kept beside the headline so the cost of the weather assumption is visible.
+
+Aggregated to the daily mean the forecast is what a health message actually needs, and there the gap widens: MAE 4.28 µg/m³ and R² 0.654 over 355 days, against 5.42 and 0.434 for persistence.
+
+The held-out year, daily means. The forecast tracks the seasonal swing and the winter episodes; the shaded band is the 80% interval.
+
 
 ![The held-out year, daily means. The forecast tracks the seasonal swing and the winter episodes; the shaded band is the 80% interval.](../figs/fig2_test_series.png)
 
 *The held-out year, daily means. The forecast tracks the seasonal swing and the winter episodes; the shaded band is the 80% interval.*
+
+Hourly forecast against observation in 2026, coloured by dust. Points above the diagonal at high concentrations are the dust storms the model under-predicts.
 
 
 ![Hourly forecast against observation in 2026, coloured by dust. Points above the diagonal at high concentrations are the dust storms the model under-predicts.](../figs/fig3_scatter.png)
@@ -102,10 +150,16 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | Forecast + 4 µg/m³ margin (tested, not shipped) | 0.48 | 0.97 | 0.64 |
 | Upper bound of the 80% interval ≥ 25 | 0.41 | 0.98 | 0.58 |
 
+There are 104 such days in the test year out of 355. The plain forecast rule beats the persistence rule on every metric (F1 0.77 against 0.70). A +4 µg/m³ safety margin was tested and is not shipped: it was tuned on the validation half-year, where it scored F1 0.545 against 0.585 for plain persistence, and on the test year it lifts recall to 0.97 while dropping precision to 0.48, for an F1 of 0.64 - worse than persistence. The default rule is the plain one, and the margin row is reported so the trade is visible rather than hidden. At the far more common 15 µg/m³ level the forecast rule reaches F1 0.956 against 0.929 for persistence.
+
+Alert performance at the 25 µg/m³ threshold, 2026 test year.
+
 
 ![Alert performance at the 25 µg/m³ threshold, 2026 test year.](../figs/fig5_alerts.png)
 
 *Alert performance at the 25 µg/m³ threshold, 2026 test year.*
+
+The honest weak spot is the extreme tier. There are 19 days above 50 µg/m³ in the test year and the forecast rule catches 4 of them (recall 0.21), at high precision 0.80 because it warns rarely. Plain persistence catches 6 (recall 0.32): on the worst days the model is not an improvement over 'tomorrow looks like today', and the entry says so. Section 6 explains why, and the deployment plan treats those days as a known gap rather than a solved problem.
 
 
 | Daily-mean tier | Days observed | Days predicted | Correct | Precision |
@@ -115,11 +169,19 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | Sensitive groups | 85 | 103 | 62 | 60% |
 | Unhealthy | 19 | 5 | 4 | 80% |
 
+Read the last three columns as precision per predicted tier: of the days the model put in a tier, how many belonged there. The observed column is the truth it is being scored against - 31 days really were good, 220 moderate, 85 sensitive-groups and 19 unhealthy - so the model predicted the unhealthy tier on 5 days and was right on 4 of them, and it caught 4 of the 19 days that were actually above 50 µg/m³.
+
+Overall tier accuracy is 0.735 against 0.648 for the persistence rule, and 100% of days land within one tier of the truth. That second number is the one that matters for a public message: the agent never told Cairo the air was good on a day that was actually unhealthy.
+
 
 ### 5.4 A negative result worth reporting
 
+Because December 2026 turned out to be a regime the model had not seen, the obvious fix was to give it long-window features: 14-day and 30-day rolling means of PM2.5, dust and PM10, and the gap between the current level and the 30-day level. Tested on the same four walk-forward folds, those features made the model worse (CV MAE 6.09 vs 5.90 µg/m³), so they were not shipped. Trees cannot extrapolate a rolling mean into a new regime; they just overfit the level of the training window.
+
 
 ## 6. Error analysis
+
+Where the error lives, by month of the test year (hourly MAE, µg/m³):
 
 
 | Month | MAE | Bias | Observed mean |
@@ -137,6 +199,12 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | 2026-11 | 6.45 | +0.98 | 23.3 |
 | 2026-12 | 16.50 | -5.93 | 42.4 |
 
+Two failures stand out, and they are different failures.
+
+The first is December 2026. The monthly mean reached 42.4 µg/m³ against 22.3–34.6 in every earlier December of the record, and the model under-predicted it by -5.9 µg/m³ on average, with an MAE of 16.5. This is distribution shift, not a bug: no model trained on four cleaner Decembers can know that this one would be twice as dirty. It is exactly the case the deployment plan monitors for.
+
+The second is dust. The ten worst under-predictions of the year are all dust episodes, where PM10 ran to 65–287 µg/m³ and the dust field to 113–636 µg/m³ while PM2.5 went to 50–80. The model sees the dust at the issue time but not the dust that arrives with the wind, so it predicts a polluted day instead of an extreme one:
+
 
 | Day | Observed 24h mean | Forecast | PM10 | Dust |
 |---|---|---|---|---|
@@ -146,6 +214,8 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | 2026-02-08 | 57.0 | 30.4 | 114 | 175 |
 | 2026-12-11 | 77.9 | 52.5 | 96 | 5 |
 | 2026-02-01 | 58.5 | 33.3 | 132 | 177 |
+
+Feature importance agrees with that reading. Shuffling a feature and measuring how much the error grows:
 
 
 | Feature | ΔMAE (µg/m³) |
@@ -159,6 +229,10 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 | hour_cos | 0.27 |
 | wind_u | 0.21 |
 
+Current PM2.5 carries the most information, then next-day wind speed and direction, then season and hour. The wind terms confirm the physical story: ventilation and dust transport decide the day.
+
+Permutation importance on a 2,000-hour sample of the test year.
+
 
 ![Permutation importance on a 2,000-hour sample of the test year.](../figs/fig6_importance.png)
 
@@ -167,6 +241,8 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 
 ## 7. The advisory agent
 
+The forecast is only half the product. The agent is the half that a person can act on, and it is built as a small tool-using loop with a hard check before anything is sent:
+
 - observe — take the latest hourly frame and confirm it covers the issue time plus 24 hours of weather.
 - forecast — call the saved ensemble for the next 24 hours.
 - assess — average to a 24-hour mean, classify into a tier (good < 15, moderate 15–25, sensitive groups 25–50, unhealthy ≥ 50 µg/m³), and read the upper bound and the dust level. These boundaries are CairoAir's own: they take WHO's 24-hour guideline value (15 µg/m³) and its interim targets (25, 37.5, 50, 75) as reference points, then draw three lines and name four categories. They are not an official WHO category or a standard air-quality index, and the document says so wherever they appear.
@@ -174,10 +250,18 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 - compose — build the Egyptian-Arabic message with every number injected from the forecast object.
 - verify — the guardrail: every integer in the text must exist in the forecast, the advice sentence must match the tier, no Latin text beyond PM2.5 / N95 / µg/m³, and under 420 characters. If a check fails the message is rejected instead of sent.
 - emit — return the messages, the tier and the step trace.
+A run on the sample day (issue time 2026-12-21 12:00, forecast 24-hour mean 41.7 µg/m³, upper bound 45.5) produced:
+
 
 > تنبيه هوا القاهرة — الاتنين 21 ديسمبر  
 > متوسط PM2.5 المتوقع خلال 24 ساعة: 42 ميكروجرام/م³، والنطاق المتوقع 22–45.  
 > أعلى من المستوى الآمن. اللي عندهم ربو أو حساسية، والأطفال، وكبار السن، والحوامل يقللوا المجهود بره، واقفلوا الشبابيك في ساعات الذروة.
+
+In English: “Cairo air alert — Monday 21 December. Forecast 24-hour mean PM2.5: 42 µg/m³, possibly up to 45. Above the safe level. People with asthma or allergies, children, the elderly and pregnant women should limit outdoor effort and close windows at peak hours.”
+
+The language layer is deterministic templates, which is why the agent runs with no key, no download and no cost. prompts/advisory_prompt.md carries the equivalent prompt and JSON contract for an LLM language layer, written so the model can only reword: every number is passed in and the same guardrail runs on its output. That is the prompt-engineering part of the entry, and the guardrail is what makes it safe to let a model write a public warning.
+
+Agent behaviour over the held-out year, one issue per day at 12:00 local. These windows run from 13:00 to noon the next day, which is why the day counts differ slightly from section 5.3, where days are calendar-aligned:
 
 
 Agent behaviour over the held-out year, one issue per day at 12:00 local (windows run 13:00 to noon the next day, so the day counts differ slightly from section 5.3):
@@ -198,6 +282,8 @@ Agent behaviour over the held-out year, one issue per day at 12:00 local (window
 
 ## 8. The product: a dashboard and an installable app
 
+The forecast and the advisory ship as two surfaces on top of the same saved model: a dashboard for reading and comparing, and a phone-first app that installs to a home screen and opens with no connection. Both run from one local server with no keys.
+
 
 ### 8.1 The dashboard
 
@@ -206,10 +292,14 @@ Agent behaviour over the held-out year, one issue per day at 12:00 local (window
 - The tier colours are the scale, not decoration: green under 15, amber 15-25, orange 25-50, red above 50. The audience cards share one ring because the air is the same for everyone; what changes is the advice.
 - The reasoning panel is computed, not written. For five inputs (current PM2.5, dust, current wind, next-day wind, humidity) the app replaces the value with its 30-day median and re-runs the saved model; the bar is the change in the 24-hour mean forecast. It is a local what-if sensitivity, not a SHAP attribution, and the interface says so.
 - The limits panel is generated from the same run artifacts as this document, and a badge states whether the numbers came from a live fetch or from the bundled sample hours.
+The dashboard at desktop width: KPI chips, hourly band, audience cards with status rings and the message for the selected audience.
+
 
 ![The dashboard at desktop width: KPI chips, hourly band, audience cards with status rings and the message for the selected audience.](../figs/fig8_app_desktop.png)
 
 *The dashboard at desktop width: KPI chips, hourly band, audience cards with status rings and the message for the selected audience.*
+
+The reasoning panel. A negative bar means that input is currently pushing the forecast up.
 
 
 ![The reasoning panel. A negative bar means that input is currently pushing the forecast up.](../figs/fig10_app_reason.png)
@@ -219,14 +309,20 @@ Agent behaviour over the held-out year, one issue per day at 12:00 local (window
 
 ### 8.2 The installable app
 
+The phone surface is a separate entry point, not a resized dashboard: its own HTML, CSS and JavaScript under app/static/mobile, its own screens and its own navigation.
+
 - Four screens with a bottom tab bar: today (the number, the tier, the message and a sparkline), the forecast (full chart plus the key hours), the audiences (expandable messages with a copy button) and why (sensitivity bars, the tier rule, the limits).
 - A web app manifest with standalone display, an Arabic name and generated icons, plus a service worker that caches the shell and the last good forecast. It installs to a home screen from the browser menu and opens full-screen without an address bar.
 - Offline behaviour: the page keeps the last forecast in localStorage and the service worker keeps the last /api/brief response, so a cold open with no network still shows the previous forecast with a clear notice that it is the saved one.
 - This is a Progressive Web App. It is not a native Android APK and the entry does not claim to be one: it needs the local server for fresh data and it installs through the browser.
+The app at 390 px: today, audiences (first card expanded) and why, with the bottom tab bar.
+
 
 ![The app at 390 px: today, audiences (first card expanded) and why, with the bottom tab bar.](../figs/fig11_app_pwa.png)
 
 *The app at 390 px: today, audiences (first card expanded) and why, with the bottom tab bar.*
+
+The dashboard at 390 px: the advisory moves directly under the forecast.
 
 
 ![The dashboard at 390 px: the advisory moves directly under the forecast.](../figs/fig9_app_phone.png)
@@ -235,6 +331,8 @@ Agent behaviour over the held-out year, one issue per day at 12:00 local (window
 
 
 ## 9. Deployment plan
+
+The whole system is designed to run for nothing, because a free public warning that needs a budget is a warning that stops.
 
 - Where it runs: a GitHub Actions scheduled job (free tier) twice a day, 06:00 and 12:00 Africa/Cairo, plus an on-demand run. No server, no GPU, no API key.
 - What it does per run: fetch the two Open-Meteo endpoints (5 days back, 2 days forward), build features, run the saved ensemble (about 5 seconds on one CPU core), compose the messages, write a JSON file, and publish it to a static endpoint (GitHub Pages) and a Telegram channel.
@@ -272,6 +370,8 @@ Agent behaviour over the held-out year, one issue per day at 12:00 local (window
 | python src/run_live.py | live run against Open-Meteo, today's advisory |
 | python app/server.py | dashboard on http://127.0.0.1:8000 |
 | python app/server.py | the app at /app/ (install it from the browser menu) |
+
+Everything is Python 3.10 with numpy, pandas, scikit-learn, PyTorch (CPU) and matplotlib. The trained artifacts shipped in the ZIP are the ones that produced these numbers: models/mlp_pm25_24h.pth, models/gbr_pm25_24h.joblib, the two quantile models, the scaler and models/model_card.json.
 
 
 ## 12. References
