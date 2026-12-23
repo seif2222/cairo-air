@@ -19,7 +19,7 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 
 ## 2. The idea and the expected impact
 
-- A 24-hour forecast of PM2.5 at hourly resolution, built from the last three days of pollution and weather plus the next day's weather forecast, with a calibrated 80% band (measured coverage 0.73 on the test year).
+- A 24-hour forecast of PM2.5 at hourly resolution, built from the last three days of pollution and weather plus the next day's weather forecast, with a nominal 80% band whose measured coverage on the test year is 0.73.
 - An advisory agent that converts the forecast into a short Egyptian-Arabic message for the people it matters to: the general public, asthma and allergy patients, schools, and outdoor workers. Every number in the message is injected from the forecast and checked before the message goes out.
 
 ## 3. Data: source, cleaning, splits
@@ -27,7 +27,7 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 - Air quality: air-quality-api.open-meteo.com/v1/air-quality — CAMS atmospheric composition, 11 km European and 45 km global domains, hourly, CAMS global records from August 2022 onward.
 - Weather: archive-api.open-meteo.com/v1/archive (ERA5 reanalysis) for the history, and api.open-meteo.com/v1/forecast for the next-day weather at inference time.
 - Missing-value audit. All core variables are complete: PM2.5, PM10, NO2, O3, SO2, CO, dust, European AQI and every weather variable have 0 missing hours. Two exceptions: aerosol_optical_depth has 74 missing hours (0.19%) and boundary_layer_height is empty for this point and period (38,520 hours), so it was dropped rather than imputed.
-- No gap filling, no interpolation and no smoothing of the target. The 140 hours lost (140) are the warm-up for the 72-hour lags and the last 24 hours that have no target yet.
+- No gap filling, no interpolation and no smoothing of the target. The 140 dropped hours are the warm-up for the 72-hour lags and the last 24 hours that have no target yet.
 - Range check: PM2.5 runs from 6.5 to 202.6 µg/m³, PM10 from 9.4 to 637.7; no negative or impossible values.
 - Class/threshold balance was not forced: the target is a continuous concentration, so the alert thresholds are evaluated as they occur (37.2% of hours above 25 µg/m³, 4.3% above 50).
 
@@ -108,12 +108,12 @@ CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, key
 *Alert performance at the 25 µg/m³ threshold, 2026 test year.*
 
 
-| Daily-mean tier | Days observed | Correct tier | Share |
-|---|---|---|---|
-| Good | 1 | 1 | 100% |
-| Moderate | 246 | 194 | 79% |
-| Sensitive groups | 103 | 62 | 60% |
-| Unhealthy | 5 | 4 | 80% |
+| Daily-mean tier | Days observed | Days predicted | Correct | Precision |
+|---|---|---|---|---|
+| Good | 31 | 1 | 1 | 100% |
+| Moderate | 220 | 246 | 194 | 79% |
+| Sensitive groups | 85 | 103 | 62 | 60% |
+| Unhealthy | 19 | 5 | 4 | 80% |
 
 
 ### 5.4 A negative result worth reporting
