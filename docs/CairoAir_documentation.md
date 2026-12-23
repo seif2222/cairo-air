@@ -6,15 +6,15 @@ Saif Abozaid · Egypt · December 2026 · Entry for the weekly challenge “AI f
 
 Saif Abozaid · Egypt · December 2026 · Entry for the weekly challenge “AI for a Better Tomorrow”
 
-CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 28% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
+CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 23% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
 
 
-CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 28% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
+CairoAir forecasts fine particulate matter (PM2.5) 24 hours ahead from free, keyless Open-Meteo data, and turns the forecast into one short Egyptian-Arabic health message per audience. On a held-out year the ensemble cuts the hourly error by 23% against the persistence baseline (MAE 6.33 vs 8.18 µg/m³, R² 0.53 vs 0.18) and flags 79% of the days that actually went above the WHO interim target of 25 µg/m³.
 
 
 ## 1. The problem
 
-Cairo's air is dirty most of the year, and the people who suffer most are the least likely to open an air-quality dashboard. In the 38,520 hours of data used here (August 2022 to December 2026) the hourly PM2.5 concentration sat above the WHO 24-hour guideline of 15 µg/m³ in 85.3% of hours, above the 25 µg/m³ interim target in 37.2%, and above 50 µg/m³ in 4.3%. The mean was 24.98 µg/m³ and the maximum 202.6.
+Cairo's air is dirty most of the year, and the people who suffer most are the least likely to open an air-quality dashboard. In the 38,520 hours of data used here (August 2022 to December 2026) the hourly PM2.5 concentration sat at or above the WHO 24-hour guideline of 15 µg/m³ in 85.3% of hours, at or above the 25 µg/m³ interim target in 37.2%, and at or above 50 µg/m³ in 4.3%. Strictly above gives 84.9%, 36.9% and 4.3%: 160 hours sit exactly at 15.0 and 141 exactly at 25.0. These are hourly values compared against the level of a 24-hour guideline, which is a comparison of hourly concentrations with a daily reference level, not a like-for-like test of the guideline. The mean was 24.98 µg/m³ and the maximum 202.6.
 
 The missing piece is not measurement. Open-Meteo already serves the Copernicus (CAMS) analysis and forecast for Cairo for free. The missing piece is translation: a number on a website does not tell a parent whether the children should play outside tomorrow, or tell someone with asthma whether to carry an inhaler. A 24-hour horizon is the useful unit, long enough to change a plan and short enough to be specific about the next day.
 
@@ -51,13 +51,16 @@ Cleaning steps, in order:
 - Missing-value audit. All core variables are complete: PM2.5, PM10, NO2, O3, SO2, CO, dust, European AQI and every weather variable have 0 missing hours. Two exceptions: aerosol_optical_depth has 74 missing hours (0.19%) and boundary_layer_height is empty for this point and period (38,520 hours), so it was dropped rather than imputed.
 - No gap filling, no interpolation and no smoothing of the target. The 140 dropped hours are the warm-up for the 72-hour lags and the last 24 hours that have no target yet.
 - Range check: PM2.5 runs from 6.5 to 202.6 µg/m³, PM10 from 9.4 to 637.7; no negative or impossible values.
-- Class/threshold balance was not forced: the target is a continuous concentration, so the alert thresholds are evaluated as they occur (37.2% of hours above 25 µg/m³, 4.3% above 50).
+- Class/threshold balance was not forced: the target is a continuous concentration, so the alert thresholds are evaluated as they occur (37.2% of hours at or above 25 µg/m³, 4.3% at or above 50).
 
 | Split | Period | Hours | Use |
 |---|---|---|---|
-| Train | 2022-08-04 → 2025-12-31 | 29,866 | fit the models |
-| Validation | 2025-07-01 → 2025-12-31 | 4,416 | ensemble weights, interval calibration, alert margin |
-| Test | 2026-01-01 → 2026-12-21 | 8,491 | read once, after every choice was frozen |
+| Fit | 2022-08-04 → 2025-06-30 | 25,450 | fit the models and the quantile models |
+| Validation | 2025-07-01 → 2025-12-31 | 4,416 | ensemble weights, band calibration, alert margin |
+| Test | 2026-01-01 → 2026-12-21 | 8,514 modelled, 8,491 scored | read once, after every choice was frozen |
+| Total | 2022-08-04 → 2026-12-21 | 38,380 | the modelled frame |
+
+The three rows close to the 38,380-hour frame and nothing is counted twice: the validation half-year is carved out of the end of the training period, not added to it, which is why the fit row is 25,450 rather than the 29,866 that a final refit on everything before 2026 uses. The test year contributes 8,514 modelled hours; 8,491 of them are scored on the deployed path because 23 hours have no archived 24-hour-lead forecast to supply the next-day weather inputs.
 
 The split is strictly chronological. Nothing is shuffled, and the test year is never used to choose a model, a weight or a threshold.
 
@@ -203,7 +206,7 @@ Two failures stand out, and they are different failures.
 
 The first is December 2026. The monthly mean reached 42.4 µg/m³ against 22.3–34.6 in every earlier December of the record, and the model under-predicted it by -5.9 µg/m³ on average, with an MAE of 16.5. This is distribution shift, not a bug: no model trained on four cleaner Decembers can know that this one would be twice as dirty. It is exactly the case the deployment plan monitors for.
 
-The second is dust. The ten worst under-predictions of the year are all dust episodes, where PM10 ran to 65–287 µg/m³ and the dust field to 113–636 µg/m³ while PM2.5 went to 50–80. The model sees the dust at the issue time but not the dust that arrives with the wind, so it predicts a polluted day instead of an extreme one:
+The second is dust. Seven of the ten worst under-predictions of the year are dust episodes, and on those days PM10 ran to 65–287 µg/m³ and the dust field to 64–636 µg/m³ while the observed 24-hour mean went to 50–80. The other three are the December regime again, with almost no dust in the air (2–20 µg/m³). The model sees the dust at the issue time but not the dust that arrives with the wind, so on a dust day it predicts a polluted day instead of an extreme one:
 
 
 | Day | Observed 24h mean | Forecast | PM10 | Dust |
@@ -288,7 +291,7 @@ The forecast and the advisory ship as two surfaces on top of the same saved mode
 ### 8.1 The dashboard
 
 - One command: python3 app/server.py serves http://127.0.0.1:8000. It needs only what the model already needs (Python standard library plus numpy, pandas, scikit-learn, torch, requests) and loads models/mlp_pm25_24h.pth with the GBR and quantile models. Nothing is retrained and no number is computed in the browser.
-- Arabic and RTL with the sidebar on the right, numbers and units kept left-to-right inside the Arabic text. Dark interface: four KPI chips (current reading, 24-hour mean with the tier chip, peak hour, the day's hourly range), one large hourly chart with the calibrated band and the 15 / 25 / 50 lines, then one card per audience carrying a status ring. The band is labelled with its measured coverage (0.73) rather than a bare 80%, and the daily chip says 'hourly range' because averaging the band onto the daily mean is not a calibrated probability.
+- Arabic and RTL with the sidebar on the right, numbers and units kept left-to-right inside the Arabic text. Dark interface: four KPI chips (current reading, 24-hour mean with the tier chip, peak hour, the day's hourly range), one large hourly chart with the nominal 80% band (measured coverage 0.73) and the 15 / 25 / 50 lines, then one card per audience carrying a status ring. The band is labelled with its measured coverage (0.73) rather than a bare 80%, and the daily chip says 'hourly range' because averaging the band onto the daily mean is not a calibrated probability.
 - The tier colours are the scale, not decoration: green under 15, amber 15-25, orange 25-50, red above 50. The audience cards share one ring because the air is the same for everyone; what changes is the advice.
 - The reasoning panel is computed, not written. For five inputs (current PM2.5, dust, current wind, next-day wind, humidity) the app replaces the value with its 30-day median and re-runs the saved model; the bar is the change in the 24-hour mean forecast. It is a local what-if sensitivity, not a SHAP attribution, and the interface says so.
 - The limits panel is generated from the same run artifacts as this document, and a badge states whether the numbers came from a live fetch or from the bundled sample hours.
